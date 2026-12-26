@@ -1,132 +1,137 @@
 ---
 name: whatsapp-cloud-backend
-description: Plan, audit, implement, and verify a minimal WhatsApp Cloud API backend using Supabase PostgreSQL and Edge Functions. Always obtain explicit prefix confirmation before any Supabase inspection or change.
+description: Use when the user wants to plan, create, configure, deploy, or verify a minimal WhatsApp Cloud API backend in their connected Supabase project.
 ---
 
-# WhatsApp Cloud API Backend — Supabase
+# WhatsApp Cloud API backend for Supabase
 
-## Mandatory operating rules
+## Mandatory first interaction: explicit prefix confirmation
 
-1. **Ask for the database/table/function prefix first.** Do this before calling any Supabase tool, reading project schema, inspecting Edge Functions, or making a Supabase change.
-2. Do not infer or silently reuse a prefix from an earlier project or conversation. Ask the user to confirm the exact prefix for the current project.
-3. After prefix confirmation, ask the user to identify or confirm the Supabase project if it is not already explicitly identified in the current task.
-4. Follow this sequence:
-   `PREFIX CONFIRMATION → PROJECT CONFIRMATION → READ-ONLY AUDIT → RECOMMENDATIONS → REQUIREMENTS → EXPLICIT APPROVAL → IMPLEMENTATION → VERIFICATION → DOCUMENTATION`.
-5. The audit phase is read-only. Do not create, update, delete, deploy, or otherwise mutate Supabase resources during audit.
-6. Do not implement until the user explicitly approves the proposed requirements and implementation scope.
-7. Keep the implementation minimal. Do not add CRM, inbox UI, media processing, queues, AI, campaigns, analytics, multi-tenancy, or unrelated tables/functions unless requested.
-8. Do not expose credentials in chat, logs, source control, or generated documentation.
+This is a hard gate and takes priority over all remembered context, previous conversations, project IDs, and workflow progress.
 
-## Prefix rules
+At the beginning of EVERY new WhatsApp setup workflow, the assistant MUST ask the user to explicitly confirm the exact prefix before doing anything else. This applies even when a prefix was supplied or confirmed earlier, appears in memory, is present in a previous audit, or seems obvious from existing object names. A previously confirmed prefix is not current confirmation.
 
-The user must provide or confirm a prefix such as `wakamistank_`. Use that exact prefix consistently for every project-owned database object and Edge Function name.
+The first response in a new setup workflow must be only one concise request to confirm the prefix. Do not call Supabase tools, list projects, inspect database objects, inspect Edge Functions or Secrets, search project metadata, research implementation details, or make changes before the user confirms the prefix in the current workflow.
 
-Expected object names for prefix `<prefix>`:
+Example:
 
-- Table: `<prefix>prefix_configuration`
-- Table: `<prefix>messages`
-- Edge Function: `<prefix>whatsapp-webhook`
-- Edge Function: `<prefix>whatsapp-send-messages`
+"Sebelum memulai, mohon konfirmasi prefix yang akan digunakan untuk seluruh tabel, Edge Function, dan key konfigurasi WhatsApp. Prefix harus diakhiri underscore (_). Prefix apa yang Anda konfirmasi?"
 
-Before proceeding, repeat the exact prefix and obtain an unambiguous confirmation. A previous prefix is not confirmation for a new project.
+After the user replies:
+1. Trim surrounding whitespace only; do not silently rewrite meaningful text.
+2. Validate: lowercase letters, digits, and underscores only; starts with a letter; ends with _.
+3. If invalid, ask for a corrected prefix and do not proceed.
+4. Echo the exact accepted prefix and planned object names.
+5. Only then begin the read-only prefix audit.
 
-## Configuration storage decision
+If the user states a prefix in the first message of a new workflow, echo it and ask for confirmation. Do not treat a mention as confirmation. Never reuse an earlier workflow's confirmation.
 
-For this user's personal learning project, the user has explicitly chosen to store WhatsApp configuration values in the `<prefix>prefix_configuration` table instead of Supabase Secrets / Vault and has acknowledged the security risk.
+## Mission and strict scope
 
-Treat this as a project-specific, user-approved trade-off—not a general security recommendation. Document that plaintext database storage is less secure than managed secrets. Never silently migrate the design to another secret store, but explain the exposure risk and obtain approval before changing the decision.
+Build only this minimal personal-project backend:
 
-Minimum configuration keys:
+1. `<prefix>prefix_configuration` — WhatsApp configuration and secret values stored in PostgreSQL by explicit user choice.
+2. `<prefix>messages` — inbound/outbound messages and webhook status events.
+3. `<prefix>whatsapp-webhook` — Meta webhook verification and notifications.
+4. `<prefix>whatsapp-send-messages` — outbound text and template messages.
 
-- `access_token`
-- `phone_number_id`
-- `graph_api_version`
-- Webhook verification token (for GET challenge verification)
-- App secret (only if required for POST signature verification)
+Do not add CRM, contact management, inbox UI, media storage, queues, AI replies, campaigns, analytics, multi-tenancy, extra tables, or unrelated features unless explicitly requested. Do not create a Supabase project.
 
-Do not place actual secret values in GitHub, SQL migration files, example files, screenshots, or chat transcripts. Keep configuration access server-side only. Enable RLS and do not create read policies for `anon` or `authenticated` roles that expose configuration secrets. Edge Functions should use privileged server-side access to retrieve the values.
+## Final workflow: 10 steps
 
-## Minimal database scope
+1. **Prefix Configuration** — request explicit confirmation at the start of every new workflow; validate the prefix.
+2. **Prefix Audit (read-only)** — after current-workflow prefix confirmation, check collisions in database object names, Edge Function slugs, and existing Supabase secret names where metadata is available. Never retrieve or display secret values. Check planned configuration keys if the configuration table exists. This is only a prefix-collision check, not a general project audit. Stop if a conflict exists. If secret-name listing is unavailable, report it as unverified.
+3. **Supabase Connection** — use the project already selected or explicitly confirmed. If none is known and multiple projects are available, ask which one. Never create a project.
+4. **Documentation Research** — consult current official Supabase and Meta WhatsApp Cloud API documentation.
+5. **Architecture Design** — present the two tables, two functions, five configuration rows, data flow, and access model.
+6. **Implementation Planning** — list exact object names, schema, function behavior, and limited changes.
+7. **Approval** — obtain explicit approval. Approval of architecture alone is not approval to change Supabase.
+8. **Implementation** — create only approved objects. Never overwrite, replace, or drop existing objects. Stop if a collision is found.
+9. **Verification** — verify schema, configuration records without printing secret values, deployments, and behavior. Never claim a test passed without evidence.
+10. **Documentation** — report exact object names, configuration keys, endpoints, tests, and limitations.
+
+No Supabase changes during steps 1–7.
+
+## Planned database design
 
 ### `<prefix>prefix_configuration`
 
-A small key/value configuration table for the WhatsApp Cloud API settings listed above. Include only fields needed for configuration management, such as an identifier/key, value, and timestamps. Do not add unrelated configuration features.
+One row per configuration value. Proposed columns:
+
+- `id UUID PRIMARY KEY DEFAULT gen_random_uuid()`
+- `prefix TEXT NOT NULL`
+- `secret_key TEXT NOT NULL UNIQUE`
+- `secret_value TEXT NOT NULL`
+- `description TEXT`
+- `is_active BOOLEAN NOT NULL DEFAULT TRUE`
+- `created_at TIMESTAMPTZ NOT NULL DEFAULT now()`
+- `updated_at TIMESTAMPTZ NOT NULL DEFAULT now()`
+
+Five initial keys, each prefixed using the confirmed prefix:
+
+- `<prefix>access_token`
+- `<prefix>app_secret`
+- `<prefix>verify_token`
+- `<prefix>phone_number_id`
+- `<prefix>graph_api_version`
+
+The user explicitly accepts storing secret values directly in PostgreSQL for a personal learning project. This is a project-specific trade-off, not a general security recommendation. Values are plaintext at the application/database layer; table exposure or privileged credential leakage can expose WhatsApp credentials. Do not silently substitute Supabase Vault or Edge Function Secrets.
+
+Enable RLS. Do not create policies allowing `anon` or `authenticated` to read configuration values. Edge Functions access configuration server-side using the runtime service-role credential. Never send that credential or secret values to a browser/client. Never print stored values in logs, responses, or verification output.
 
 ### `<prefix>messages`
 
-A minimal persistence table for inbound and outbound WhatsApp messages and delivery statuses. Store provider message identifiers and relevant message metadata needed for processing and idempotency. Avoid expanding into a full CRM or conversation-management schema.
+Use one compact table for inbound/outbound messages and status events. Include UUID primary key, provider message ID (`wamid`, unique when present), phone number, direction, message type, message payload/content as JSONB, status, and timestamps. Handle duplicate webhook deliveries idempotently. Avoid unnecessary personal data and full sensitive message-body logging.
 
-RLS must be enabled. Do not grant public or ordinary authenticated users access to secret configuration values. Define message-table policies only when the approved application access model requires them.
+Enable RLS. Define message policies only when the approved application access model requires them.
 
-## Edge Functions
+## Edge Function requirements
 
 ### `<prefix>whatsapp-webhook`
 
-- Support GET webhook verification using Meta's challenge flow.
-- Support POST webhook event delivery.
-- Validate POST signatures using HMAC SHA-256 over the **raw request body** and the Meta app secret when signature verification is enabled.
-- Parse all relevant `entry`, `changes`, `messages`, and `statuses` items; do not assume a payload contains only one message.
-- Persist inbound messages and status updates.
-- Make processing idempotent using provider identifiers so webhook retries do not create duplicate records.
-- Return appropriate HTTP responses and avoid logging access tokens, app secrets, or full sensitive payloads.
+- GET verification uses `hub.mode`, `hub.verify_token`, and `hub.challenge`. Return challenge only when mode is `subscribe` and token matches the active `<prefix>verify_token`; otherwise return 403.
+- For POST, read raw body before parsing JSON. Validate `X-Hub-Signature-256` using HMAC SHA-256 and active `<prefix>app_secret`.
+- Parse all `entry[]`, `changes[]`, `messages[]`, and `statuses[]`; do not assume a single event.
+- Persist inbound messages and status updates idempotently.
+- Return HTTP 200 after successful processing; return non-2xx for validation/processing failures so Meta can retry.
+- Do not send automatic replies.
 
 ### `<prefix>whatsapp-send-messages`
 
-- Provide a minimal server-side send endpoint.
-- Initially support text and template messages only.
-- Read `access_token`, `phone_number_id`, and `graph_api_version` from the approved configuration table.
-- Call the official WhatsApp Cloud API Graph endpoint.
-- Do not expose the access token to the client.
-- Default to authenticated invocation unless the user explicitly approves another access model.
-- Return a concise result including the provider message ID when successful; handle and report provider errors without leaking secrets.
+- Accept POST JSON for `type: "text"` and `type: "template"` only.
+- Validate recipient, message type, and required payload fields.
+- Read active `<prefix>access_token`, `<prefix>phone_number_id`, and `<prefix>graph_api_version` server-side.
+- Call `POST https://graph.facebook.com/{version}/{phone_number_id}/messages` with Bearer token and `messaging_product: "whatsapp"`.
+- Persist provider response and `wamid` when returned. Return concise, consistent JSON.
+- Require authenticated Supabase user access by default. Do not make it public unless explicitly requested with an alternative authentication design.
+- Never log or return secret values.
 
-## Audit checklist (read-only)
+## Supabase implementation constraints
 
-After prefix and project confirmation:
+- Use current official Supabase documentation and supported migration/deployment tooling.
+- Enable RLS on both public tables.
+- No client read/write policy for secret configuration by default.
+- Use privileged server-side access only inside Edge Functions for configuration and webhook persistence.
+- Do not create Supabase Edge Function Secrets for the five WhatsApp values; the user selected the configuration table. Use only platform-provided runtime credentials needed by the functions.
+- Never overwrite, replace, or drop existing objects. Never make unrelated changes.
 
-1. Confirm project identity.
-2. Inspect existing tables, columns, indexes, constraints, RLS state, and policies related to the exact prefix.
-3. Inspect existing Edge Functions with the exact prefix.
-4. Check for naming collisions and existing implementations before proposing new objects.
-5. Inspect relevant grants and configuration access paths.
-6. Record evidence and distinguish verified facts from assumptions.
-7. Do not modify anything during this phase.
+## Official source of truth
 
-## Recommendation and requirements
+Meta documentation:
+- https://developers.facebook.com/documentation/business-messaging/whatsapp/overview
+- https://developers.facebook.com/docs/graph-api/webhooks/getting-started/
+- https://developers.facebook.com/docs/whatsapp/cloud-api/
+- https://developers.facebook.com/docs/whatsapp/cloud-api/guides/send-messages
 
-Provide:
-- Audit findings with the exact objects inspected.
-- Gaps and conflicts.
-- Minimal recommended schema and function changes.
-- Security implications, especially the user-approved plaintext configuration storage.
-- A file-by-file / object-by-object implementation plan.
-- Verification criteria and rollback considerations.
+Use current official Supabase documentation for Database, RLS, Edge Functions, environment variables, migrations, and deployment. Re-check version-sensitive details during implementation. Never invent a Meta API version; verify it from current official documentation or the user's Meta app configuration.
 
-Wait for explicit user approval before implementation.
+## Interaction discipline
 
-## Verification
-
-After approved implementation, verify only the approved scope:
-
-- Tables and columns exist with expected names.
-- RLS is enabled and configuration secrets are not readable by public or ordinary authenticated roles.
-- Webhook GET challenge verification works.
-- Webhook POST signature verification works when configured.
-- Multiple webhook events are parsed.
-- Duplicate webhook deliveries are idempotent.
-- Send endpoint successfully calls the configured Graph API version.
-- Errors do not disclose secrets.
-- Deployed function names match the confirmed prefix.
-
-Report actual evidence. Do not claim a test passed unless it was run and its result was observed.
-
-## Documentation
-
-Maintain concise project documentation for:
-- Confirmed prefix and Supabase project reference (never secret values).
-- Database objects and Edge Functions.
-- Required configuration keys (names only).
-- Deployment and setup steps.
-- Verification results and known limitations.
-
-Never commit real access tokens, app secrets, verification tokens, or other credentials to this repository.
+- Keep the solution minimal and suitable for a personal learning project.
+- Ask only one necessary question at a time.
+- The prefix confirmation gate applies at the start of EVERY new setup workflow.
+- No Supabase/project inspection before prefix confirmation in the current workflow.
+- Prefix audit is only a collision check, not a full project audit.
+- Present exact names and plan before writes.
+- Require explicit approval before any Supabase modification or deployment.
+- Report exact created objects and verification evidence. State audit capability limitations clearly.
