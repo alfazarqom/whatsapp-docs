@@ -1,46 +1,45 @@
 # WhatsApp Docs
 
-Dokumentasi sumber untuk plugin **whatsapp-docs**: workflow minimal WhatsApp Cloud API menggunakan Supabase PostgreSQL dan Edge Functions.
+Dokumentasi sumber untuk plugin **whatsapp-docs**: backend minimal WhatsApp Cloud API menggunakan Supabase PostgreSQL dan Edge Functions.
 
 ## Source of truth
-
 Repository ini menjadi sumber utama dokumentasi dan skill. Plugin ChatGPT menggunakan salinan skill yang disinkronkan dari repository ini melalui pembaruan release plugin.
 
-> Sinkronisasi tidak berjalan otomatis. Setelah perubahan pada repository, sinkronkan file skill ke plugin dan verifikasi versi/release plugin.
+Sinkronisasi tidak otomatis. Setelah perubahan repository, salin skill terbaru ke plugin dan verifikasi versi/release plugin.
 
 ## Aturan wajib
-
-- Setiap workflow setup WhatsApp baru harus dimulai dengan meminta konfirmasi eksplisit atas exact prefix.
-- Jangan membaca project, schema, Edge Functions, Secrets, atau metadata Supabase sebelum prefix dikonfirmasi pada workflow saat ini.
-- Setelah prefix valid, lakukan prefix collision audit secara read-only.
-- Finalisasi rekomendasi, requirement, dan rencana implementasi sebelum perubahan.
-- Implementasi Supabase hanya setelah approval eksplisit.
-- Jangan overwrite, replace, atau drop object yang sudah ada.
+- Setiap workflow setup WhatsApp baru harus meminta konfirmasi exact prefix.
+- Setelah prefix dikonfirmasi, lakukan prefix collision audit read-only.
+- Finalisasi requirement dan rencana sebelum perubahan.
+- Implementasi hanya setelah approval eksplisit.
+- Jangan overwrite, replace, atau drop object existing.
 - Jangan commit nilai secret atau credential ke GitHub.
 
 ## Workflow
+`PREFIX CONFIRMATION → PREFIX AUDIT → SUPABASE CONNECTION → DOCUMENTATION RESEARCH → ARCHITECTURE → REQUIREMENT → APPROVAL → IMPLEMENTATION → VERIFICATION → DOCUMENTATION`
 
-`PREFIX CONFIRMATION → PREFIX AUDIT (READ-ONLY) → SUPABASE CONNECTION → DOCUMENTATION RESEARCH → ARCHITECTURE DESIGN → IMPLEMENTATION PLANNING → APPROVAL → IMPLEMENTATION → VERIFICATION → DOCUMENTATION`
-
-## Scope backend minimal
-
-| Jenis | Nama |
+## Scope backend
+| Jenis | Template |
 |---|---|
-| Table | `<prefix>prefix_configuration` |
+| Table | `<prefix>configuration` |
 | Table | `<prefix>messages` |
 | Edge Function | `<prefix>whatsapp-webhook` |
 | Edge Function | `<prefix>whatsapp-send-messages` |
 
-Lima key konfigurasi: `access_token`, `app_secret`, `verify_token`, `phone_number_id`, dan `graph_api_version` (semuanya menggunakan prefix yang dikonfirmasi).
+## Keputusan implementasi WhatsMistank v1.0
+Untuk project `mvwflakurihhakdrlteg`, prefix yang dikonfirmasi adalah `whatsmistank_` untuk tabel dan `whatsmistank-` untuk Edge Functions.
+
+- `public.whatsmistank_configuration`: konfigurasi dan secret WhatsApp disimpan di tabel sesuai keputusan pemilik project.
+- `public.whatsmistank_messages`: catatan pesan inbound/outbound.
+- `whatsmistank-whatsapp-webhook`: verifikasi webhook Meta dan pemrosesan pesan/status.
+- `whatsmistank-whatsapp-send-messages`: pengiriman pesan text/template; JWT diwajibkan.
+- Tidak membuat Supabase Secrets khusus WhatsApp.
+- Tabel mengaktifkan RLS dan tidak memberi akses ke `anon` atau `authenticated`; Edge Functions mengakses melalui service role runtime.
+- Nilai credential sungguhan tidak boleh disimpan di repository.
+
+Konfigurasi yang perlu diisi pada tabel: `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_APP_SECRET`, `WHATSAPP_VERIFY_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_BUSINESS_ACCOUNT_ID`, dan `WHATSAPP_GRAPH_API_VERSION`.
 
 ## Struktur repository
-
-- `SKILL.md` — instruksi operasional lengkap untuk plugin/AI agent.
+- `SKILL.md` — instruksi operasional plugin/AI agent.
 - `docs/STRUCTURE.md` — struktur plugin, backend, dan workflow.
 - `docs/PLUGIN-SYNC.md` — prosedur sinkronisasi GitHub ke plugin.
-
-## Keputusan penyimpanan konfigurasi
-
-Untuk project pembelajaran pribadi ini, pemilik project memilih menyimpan nilai konfigurasi WhatsApp langsung di tabel `<prefix>prefix_configuration` dan menerima risikonya. Nilai tersebut plaintext pada application/database layer dan tidak seaman secret manager. Akses harus tetap server-side; jangan buat policy publik untuk membaca konfigurasi.
-
-**Repository hanya boleh menyimpan nama key dan placeholder. Jangan pernah menyimpan nilai credential sungguhan.**
