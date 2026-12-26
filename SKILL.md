@@ -30,7 +30,7 @@ If the user states a prefix in the first message of a new workflow, echo it and 
 
 Build only this minimal personal-project backend:
 
-1. `<prefix>prefix_configuration` — WhatsApp configuration and secret values stored in PostgreSQL by explicit user choice.
+1. `<prefix>configuration` — WhatsApp configuration and secret values stored in PostgreSQL by explicit user choice.
 2. `<prefix>messages` — inbound/outbound messages and webhook status events.
 3. `<prefix>whatsapp-webhook` — Meta webhook verification and notifications.
 4. `<prefix>whatsapp-send-messages` — outbound text and template messages.
@@ -54,7 +54,7 @@ No Supabase changes during steps 1–7.
 
 ## Planned database design
 
-### `<prefix>prefix_configuration`
+### `<prefix>configuration`
 
 One row per configuration value. Proposed columns:
 
@@ -67,13 +67,13 @@ One row per configuration value. Proposed columns:
 - `created_at TIMESTAMPTZ NOT NULL DEFAULT now()`
 - `updated_at TIMESTAMPTZ NOT NULL DEFAULT now()`
 
-Five initial keys, each prefixed using the confirmed prefix:
+Initial configuration keys (stored in the configuration table, not Supabase Secrets):
 
-- `<prefix>access_token`
-- `<prefix>app_secret`
-- `<prefix>verify_token`
-- `<prefix>phone_number_id`
-- `<prefix>graph_api_version`
+- `WHATSAPP_ACCESS_TOKEN`
+- `WHATSAPP_APP_SECRET`
+- `WHATSAPP_VERIFY_TOKEN`
+- `WHATSAPP_PHONE_NUMBER_ID`
+- `WHATSAPP_GRAPH_API_VERSION`
 
 The user explicitly accepts storing secret values directly in PostgreSQL for a personal learning project. This is a project-specific trade-off, not a general security recommendation. Values are plaintext at the application/database layer; table exposure or privileged credential leakage can expose WhatsApp credentials. Do not silently substitute Supabase Vault or Edge Function Secrets.
 
@@ -89,8 +89,8 @@ Enable RLS. Define message policies only when the approved application access mo
 
 ### `<prefix>whatsapp-webhook`
 
-- GET verification uses `hub.mode`, `hub.verify_token`, and `hub.challenge`. Return challenge only when mode is `subscribe` and token matches the active `<prefix>verify_token`; otherwise return 403.
-- For POST, read raw body before parsing JSON. Validate `X-Hub-Signature-256` using HMAC SHA-256 and active `<prefix>app_secret`.
+- GET verification uses `hub.mode`, `hub.verify_token`, and `hub.challenge`. Return challenge only when mode is `subscribe` and token matches the active `WHATSAPP_VERIFY_TOKEN`; otherwise return 403.
+- For POST, read raw body before parsing JSON. Validate `X-Hub-Signature-256` using HMAC SHA-256 and active `WHATSAPP_APP_SECRET`.
 - Parse all `entry[]`, `changes[]`, `messages[]`, and `statuses[]`; do not assume a single event.
 - Persist inbound messages and status updates idempotently.
 - Return HTTP 200 after successful processing; return non-2xx for validation/processing failures so Meta can retry.
@@ -100,7 +100,7 @@ Enable RLS. Define message policies only when the approved application access mo
 
 - Accept POST JSON for `type: "text"` and `type: "template"` only.
 - Validate recipient, message type, and required payload fields.
-- Read active `<prefix>access_token`, `<prefix>phone_number_id`, and `<prefix>graph_api_version` server-side.
+- Read active `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, and `WHATSAPP_GRAPH_API_VERSION` server-side.
 - Call `POST https://graph.facebook.com/{version}/{phone_number_id}/messages` with Bearer token and `messaging_product: "whatsapp"`.
 - Persist provider response and `wamid` when returned. Return concise, consistent JSON.
 - Require authenticated Supabase user access by default. Do not make it public unless explicitly requested with an alternative authentication design.
@@ -112,7 +112,7 @@ Enable RLS. Define message policies only when the approved application access mo
 - Enable RLS on both public tables.
 - No client read/write policy for secret configuration by default.
 - Use privileged server-side access only inside Edge Functions for configuration and webhook persistence.
-- Do not create Supabase Edge Function Secrets for the five WhatsApp values; the user selected the configuration table. Use only platform-provided runtime credentials needed by the functions.
+- Do not create Supabase Secrets for WhatsApp values; the user selected the configuration table. Use platform-provided runtime credentials only for Supabase database access. Use only platform-provided runtime credentials needed by the functions.
 - Never overwrite, replace, or drop existing objects. Never make unrelated changes.
 
 ## Official source of truth
