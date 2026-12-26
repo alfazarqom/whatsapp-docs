@@ -112,7 +112,7 @@ Enable RLS. Define message policies only when the approved application access mo
 - Enable RLS on both public tables.
 - No client read/write policy for secret configuration by default.
 - Use privileged server-side access only inside Edge Functions for configuration and webhook persistence.
-- Do not create Supabase Secrets for WhatsApp values; the user selected the configuration table. Use platform-provided runtime credentials only for Supabase database access. Use only platform-provided runtime credentials needed by the functions.
+- Do not create Supabase Secrets for WhatsApp values; the user selected the configuration table. Use only platform-provided runtime credentials needed for Supabase database access.
 - Never overwrite, replace, or drop existing objects. Never make unrelated changes.
 
 ## Official source of truth
