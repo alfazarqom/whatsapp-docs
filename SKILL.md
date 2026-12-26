@@ -56,28 +56,28 @@ No Supabase changes during steps 1–7.
 
 ### `<prefix>configuration`
 
-One row per configuration value. Proposed columns:
+One row per configuration value. Exact columns:
 
 - `id UUID PRIMARY KEY DEFAULT gen_random_uuid()`
-- `prefix TEXT NOT NULL`
-- `secret_key TEXT NOT NULL UNIQUE`
-- `secret_value TEXT NOT NULL`
+- `config_key TEXT NOT NULL UNIQUE`
+- `config_value TEXT NOT NULL`
+- `config_group TEXT NOT NULL DEFAULT 'general'`
 - `description TEXT`
-- `is_active BOOLEAN NOT NULL DEFAULT TRUE`
-- `created_at TIMESTAMPTZ NOT NULL DEFAULT now()`
+- `is_sensitive BOOLEAN NOT NULL DEFAULT FALSE`
 - `updated_at TIMESTAMPTZ NOT NULL DEFAULT now()`
 
-Initial configuration keys (stored in the configuration table, not Supabase Secrets):
+Initial configuration keys (stored in this table, not Supabase Secrets):
 
 - `WHATSAPP_ACCESS_TOKEN`
 - `WHATSAPP_APP_SECRET`
 - `WHATSAPP_VERIFY_TOKEN`
 - `WHATSAPP_PHONE_NUMBER_ID`
+- `WHATSAPP_BUSINESS_ACCOUNT_ID`
 - `WHATSAPP_GRAPH_API_VERSION`
 
 The user explicitly accepts storing secret values directly in PostgreSQL for a personal learning project. This is a project-specific trade-off, not a general security recommendation. Values are plaintext at the application/database layer; table exposure or privileged credential leakage can expose WhatsApp credentials. Do not silently substitute Supabase Vault or Edge Function Secrets.
 
-Enable RLS. Do not create policies allowing `anon` or `authenticated` to read configuration values. Edge Functions access configuration server-side using the runtime service-role credential. Never send that credential or secret values to a browser/client. Never print stored values in logs, responses, or verification output.
+Enable RLS and grant table access only to `service_role`; do not create policies or grants allowing `anon` or `authenticated` to read configuration values. Edge Functions access configuration server-side using the platform-provided Supabase service-role runtime credential. Never send that credential or secret values to a browser/client. Never print stored values in logs, responses, or verification output.
 
 ### `<prefix>messages`
 
