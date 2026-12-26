@@ -29,16 +29,11 @@ Project: `mvwflakurihhakdrlteg`
 ```text
 Supabase Project
 ├── Database: public
-│   ├── whats... (existing objects remain unchanged)
-│   ├── whats... (existing objects remain unchanged)
-│   ├── whats... (existing objects remain unchanged)
-│   ├── whats... (existing objects remain unchanged)
-│   ├── whats... (existing objects remain unchanged)
+│   ├── [existing tables] (unchanged)
 │   ├── whats... 
 │   └── whats... 
 └── Edge Functions
-    ├── whats... (existing functions remain unchanged)
-    ├── whats... (existing functions remain unchanged)
+    ├── [existing functions] (unchanged)
     ├── whats...-whatsapp-webhook
     └── whats...-whatsapp-send-messages
 ```
@@ -52,7 +47,7 @@ Exact new objects:
 ## Configuration table
 Columns: `id`, `config_key`, `config_value`, `config_group`, `description`, `is_sensitive`, `updated_at`.
 
-Keys to configure:
+Six configuration keys are seeded with empty values and must be populated before live use:
 - `WHATSAPP_ACCESS_TOKEN`
 - `WHATSAPP_APP_SECRET`
 - `WHATSAPP_VERIFY_TOKEN`
@@ -60,15 +55,15 @@ Keys to configure:
 - `WHATSAPP_BUSINESS_ACCOUNT_ID`
 - `WHATSAPP_GRAPH_API_VERSION`
 
-Secret values stay in the database only and must never be committed to GitHub. RLS is enabled; `anon` and `authenticated` have no table access. Edge Functions use the platform-provided service-role runtime credential for server-side database access.
+Secret values stay in the database only and must never be committed to GitHub. RLS is enabled; `anon` and `authenticated` have no table privileges. Edge Functions use the platform-provided service-role runtime credential for server-side database access.
 
 ## Function behavior
-- Webhook: public Meta GET verification and signed POST webhook; `verify_jwt=false`.
+- Webhook: Meta GET verification and signed POST webhook; `verify_jwt=false`.
 - Send messages: POST text/template payload; `verify_jwt=true`.
-- Both read WhatsApp settings from `whatsmistank_configuration`.
-- Messages are stored in `whatsmistank_messages`.
+- Both functions read WhatsApp settings from `whatsmistank_configuration`.
+- Inbound and outbound message records are stored in `whatsmistank_messages`.
 
 ## Workflow
 `PREFIX CONFIRMATION → PREFIX AUDIT → SUPABASE CONNECTION → DOCUMENTATION RESEARCH → ARCHITECTURE → REQUIREMENT → APPROVAL → IMPLEMENTATION → VERIFICATION → DOCUMENTATION`
 
-Repository documentation is not a credential store. Do not add real tokens, secrets, or private keys.
+Repository documentation is not a credential store. Never add real tokens, secrets, or private keys.
