@@ -1,23 +1,28 @@
-# WhatsApp Cloud API — Supabase Backend
+# WhatsApp Docs
 
-Dokumentasi workflow untuk merancang, mengaudit, mengimplementasikan, dan memverifikasi backend minimal WhatsApp Cloud API menggunakan Supabase PostgreSQL dan Edge Functions.
+Dokumentasi sumber untuk plugin **whatsapp-docs**: workflow minimal WhatsApp Cloud API menggunakan Supabase PostgreSQL dan Edge Functions.
 
-## Aturan utama
+## Source of truth
 
-- Konfirmasi prefix wajib diminta **sebelum** akses atau inspeksi Supabase.
-- Konfirmasi project Supabase setelah prefix.
-- Audit dilakukan secara read-only.
-- Implementasi hanya setelah approval eksplisit.
-- Gunakan scope minimal dan hindari fitur tambahan yang tidak diminta.
-- Jangan pernah commit nilai secret atau credential.
+Repository ini menjadi sumber utama dokumentasi dan skill. Plugin ChatGPT menggunakan salinan skill yang disinkronkan dari repository ini melalui pembaruan release plugin.
+
+> Sinkronisasi tidak berjalan otomatis. Setelah perubahan pada repository, sinkronkan file skill ke plugin dan verifikasi versi/release plugin.
+
+## Aturan wajib
+
+- Setiap workflow setup WhatsApp baru harus dimulai dengan meminta konfirmasi eksplisit atas exact prefix.
+- Jangan membaca project, schema, Edge Functions, Secrets, atau metadata Supabase sebelum prefix dikonfirmasi pada workflow saat ini.
+- Setelah prefix valid, lakukan prefix collision audit secara read-only.
+- Finalisasi rekomendasi, requirement, dan rencana implementasi sebelum perubahan.
+- Implementasi Supabase hanya setelah approval eksplisit.
+- Jangan overwrite, replace, atau drop object yang sudah ada.
+- Jangan commit nilai secret atau credential ke GitHub.
 
 ## Workflow
 
-`PREFIX CONFIRMATION → PROJECT CONFIRMATION → READ-ONLY AUDIT → RECOMMENDATIONS → REQUIREMENTS → EXPLICIT APPROVAL → IMPLEMENTATION → VERIFICATION → DOCUMENTATION`
+`PREFIX CONFIRMATION → PREFIX AUDIT (READ-ONLY) → SUPABASE CONNECTION → DOCUMENTATION RESEARCH → ARCHITECTURE DESIGN → IMPLEMENTATION PLANNING → APPROVAL → IMPLEMENTATION → VERIFICATION → DOCUMENTATION`
 
-## Struktur minimal
-
-Untuk prefix `<prefix>`:
+## Scope backend minimal
 
 | Jenis | Nama |
 |---|---|
@@ -26,13 +31,16 @@ Untuk prefix `<prefix>`:
 | Edge Function | `<prefix>whatsapp-webhook` |
 | Edge Function | `<prefix>whatsapp-send-messages` |
 
-## Konfigurasi
+Lima key konfigurasi: `access_token`, `app_secret`, `verify_token`, `phone_number_id`, dan `graph_api_version` (semuanya menggunakan prefix yang dikonfirmasi).
 
-Dokumentasi skill mengakomodasi keputusan project pribadi untuk menyimpan konfigurasi WhatsApp di tabel `<prefix>prefix_configuration`, sesuai persetujuan dan penerimaan risiko oleh pemilik project. Penyimpanan plaintext di database memiliki risiko keamanan lebih tinggi daripada secret manager. Akses konfigurasi harus dibatasi ke server-side; jangan membuat policy publik untuk membaca secret.
+## Struktur repository
 
-**Jangan menyimpan nilai credential sungguhan di repository ini.** Simpan hanya nama key, contoh placeholder, dan instruksi konfigurasi.
+- `SKILL.md` — instruksi operasional lengkap untuk plugin/AI agent.
+- `docs/STRUCTURE.md` — struktur plugin, backend, dan workflow.
+- `docs/PLUGIN-SYNC.md` — prosedur sinkronisasi GitHub ke plugin.
 
-## File panduan
+## Keputusan penyimpanan konfigurasi
 
-- [SKILL.md](./SKILL.md) — instruksi operasional lengkap untuk AI agent.
+Untuk project pembelajaran pribadi ini, pemilik project memilih menyimpan nilai konfigurasi WhatsApp langsung di tabel `<prefix>prefix_configuration` dan menerima risikonya. Nilai tersebut plaintext pada application/database layer dan tidak seaman secret manager. Akses harus tetap server-side; jangan buat policy publik untuk membaca konfigurasi.
 
+**Repository hanya boleh menyimpan nama key dan placeholder. Jangan pernah menyimpan nilai credential sungguhan.**
