@@ -1,7 +1,6 @@
 # Struktur WhatsApp Docs
 
 ## Repository
-
 ```text
 whatsapp-docs/
 ├── README.md
@@ -12,7 +11,6 @@ whatsapp-docs/
 ```
 
 ## Plugin package
-
 ```text
 whatsapp-docs (ChatGPT plugin)
 ├── .app.json
@@ -25,41 +23,52 @@ whatsapp-docs (ChatGPT plugin)
         └── SKILL.md
 ```
 
-## Supabase backend target
-
-Nama berikut adalah template; `<prefix>` harus dikonfirmasi pada setiap workflow setup baru.
+## Supabase backend: WhatsMistank v1.0
+Project: `mvwflakurihhakdrlteg`
 
 ```text
 Supabase Project
 ├── Database: public
-│   ├── <prefix>prefix_configuration
-│   └── <prefix>messages
+│   ├── whats... (existing objects remain unchanged)
+│   ├── whats... (existing objects remain unchanged)
+│   ├── whats... (existing objects remain unchanged)
+│   ├── whats... (existing objects remain unchanged)
+│   ├── whats... (existing objects remain unchanged)
+│   ├── whats... 
+│   └── whats... 
 └── Edge Functions
-    ├── <prefix>whatsapp-webhook
-    └── <prefix>whatsapp-send-messages
+    ├── whats... (existing functions remain unchanged)
+    ├── whats... (existing functions remain unchanged)
+    ├── whats...-whatsapp-webhook
+    └── whats...-whatsapp-send-messages
 ```
+
+Exact new objects:
+- `public.whatsmistank_configuration`
+- `public.whatsmistank_messages`
+- `whatsmistank-whatsapp-webhook`
+- `whatsmistank-whatsapp-send-messages`
+
+## Configuration table
+Columns: `id`, `config_key`, `config_value`, `config_group`, `description`, `is_sensitive`, `updated_at`.
+
+Keys to configure:
+- `WHATSAPP_ACCESS_TOKEN`
+- `WHATSAPP_APP_SECRET`
+- `WHATSAPP_VERIFY_TOKEN`
+- `WHATSAPP_PHONE_NUMBER_ID`
+- `WHATSAPP_BUSINESS_ACCOUNT_ID`
+- `WHATSAPP_GRAPH_API_VERSION`
+
+Secret values stay in the database only and must never be committed to GitHub. RLS is enabled; `anon` and `authenticated` have no table access. Edge Functions use the platform-provided service-role runtime credential for server-side database access.
+
+## Function behavior
+- Webhook: public Meta GET verification and signed POST webhook; `verify_jwt=false`.
+- Send messages: POST text/template payload; `verify_jwt=true`.
+- Both read WhatsApp settings from `whatsmistank_configuration`.
+- Messages are stored in `whatsmistank_messages`.
 
 ## Workflow
+`PREFIX CONFIRMATION → PREFIX AUDIT → SUPABASE CONNECTION → DOCUMENTATION RESEARCH → ARCHITECTURE → REQUIREMENT → APPROVAL → IMPLEMENTATION → VERIFICATION → DOCUMENTATION`
 
-```text
-01 Prefix Configuration
-02 Prefix Audit (read-only)
-03 Supabase Connection
-04 Documentation Research
-05 Architecture Design
-06 Implementation Planning
-07 Approval
-08 Implementation
-09 Verification
-10 Documentation
-```
-
-## Configuration keys
-
-- `<prefix>access_token`
-- `<prefix>app_secret`
-- `<prefix>verify_token`
-- `<prefix>phone_number_id`
-- `<prefix>graph_api_version`
-
-Nilai credential tidak boleh disimpan di repository.
+Repository documentation is not a credential store. Do not add real tokens, secrets, or private keys.
